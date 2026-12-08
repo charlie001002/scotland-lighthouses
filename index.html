@@ -39,7 +39,7 @@
         position: absolute;
         left: 0;
         top: 0;
-        padding: max(12px, env(safe-area-inset-top)) 0 0 max(12px, env(safe-area-inset-left));
+        padding: calc(max(4px, env(safe-area-inset-top)) + 30px) 0 0 max(12px, env(safe-area-inset-left));
         font: 12px/1.3 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
         color: rgba(255, 255, 255, 0.5);
         letter-spacing: 0.02em;
@@ -101,11 +101,11 @@
       #x-title { margin-bottom: 6px; color: rgba(255, 255, 255, 0.5); transition: opacity 0.8s ease; }
       body.x-idle #x-title { opacity: 0; }
       /* Credits: a narrow column in open sea. Bottom-right when the side margin is black; otherwise under the panel. */
-      /* Credits: one faint short line on the bottom edge; tap to show the full list. */
+      /* Credits: one faint short line above the controls, top-left; tap to show the full list. */
       .x-credit {
         position: absolute;
-        right: max(10px, env(safe-area-inset-right));
-        bottom: max(6px, env(safe-area-inset-bottom));
+        left: calc(max(12px, env(safe-area-inset-left)) - 2px);
+        top: max(4px, env(safe-area-inset-top));
         max-width: min(320px, calc(100vw - 24px));
         margin: 0;
         padding: 6px 8px;
@@ -114,7 +114,7 @@
         color: #777;
         background: none;
         border: 0;
-        text-align: right;
+        text-align: left;
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
         z-index: 5;
