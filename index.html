@@ -101,18 +101,28 @@
       #x-title { margin-bottom: 6px; color: rgba(255, 255, 255, 0.5); transition: opacity 0.8s ease; }
       body.x-idle #x-title { opacity: 0; }
       /* Credits: a narrow column in open sea. Bottom-right when the side margin is black; otherwise under the panel. */
+      /* Credits: one faint short line on the bottom edge; tap to show the full list. */
       .x-credit {
         position: absolute;
-        right: max(14px, env(safe-area-inset-right));
-        bottom: max(12px, env(safe-area-inset-bottom));
-        width: 196px;
+        right: max(10px, env(safe-area-inset-right));
+        bottom: max(6px, env(safe-area-inset-bottom));
+        max-width: min(320px, calc(100vw - 24px));
         margin: 0;
-        font: 12px/1.35 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+        padding: 6px 8px;
+        font: 11px/1.35 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
         letter-spacing: 0.02em;
-        color: #8a8a8a;
-        pointer-events: none;
+        color: #777;
+        background: none;
+        border: 0;
+        text-align: right;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        z-index: 5;
       }
-      .x-credit.is-under { right: auto; bottom: auto; left: calc(max(12px, env(safe-area-inset-left)) + 6px); }
+      .x-credit__full { display: none; }
+      .x-credit.is-open { background: rgba(0,0,0,0.85); border-radius: 8px; color: #aaa; text-align: left; }
+      .x-credit.is-open .x-credit__full { display: block; }
+      .x-credit.is-open .x-credit__short { display: none; }
       .x-img { display: none; }
       .x-ui button {
         min-width: 44px;
@@ -215,7 +225,7 @@
     <div class="x-corner">
       <p id="x-title">Lighthouses of Scotland · 265 lights</p>
     </div>
-    <p class="x-credit" id="x-credit">Night lights: NASA Black Marble (GIBS). Day: Sentinel-2 cloudless by EOX (contains modified Copernicus Sentinel data 2023). Coast: © OpenStreetMap contributors. Lights: mapped.earth.</p>
+    <div class="x-credit" id="x-credit" role="button" tabindex="0" aria-label="Credits"><span class="x-credit__short">© OSM · NASA · EOX · Credits</span><span class="x-credit__full">Night lights: NASA Black Marble (GIBS). Day: Sentinel-2 cloudless by EOX (contains modified Copernicus Sentinel data 2023). Coast: © OpenStreetMap contributors. Lights: mapped.earth. Tap to close.</span></div>
     <div class="x-ui" id="x-ui">
       <div class="x-panel">
         <div class="x-row">
@@ -713,19 +723,17 @@
         }
 
         // Bottom-right only when the black side margin can hold the column; else under the panel, in open Atlantic.
-        function placeCredit() {
+        function placeCredit() {}
+        (function () {
           var el = document.getElementById("x-credit");
-          var panel = document.querySelector(".x-panel");
           if (!el) return;
-          var rightGap = W - (map.x + map.w);
-          if (rightGap >= el.offsetWidth + 28 || !panel) {
-            el.classList.remove("is-under");
-            el.style.top = "";
-          } else {
-            el.classList.add("is-under");
-            el.style.top = Math.round(panel.getBoundingClientRect().bottom + 12) + "px";
-          }
-        }
+          function stop(e) { e.stopPropagation(); }
+          el.addEventListener("pointerdown", stop);
+          el.addEventListener("touchstart", stop);
+          el.addEventListener("mousedown", stop);
+          el.addEventListener("click", function (e) { e.stopPropagation(); el.classList.toggle("is-open"); });
+          el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.classList.toggle("is-open"); } });
+        })();
 
         // Builds the map background (images, twilight blend, coast) into bgCanvas.
         // Runs only when the time, mode, coast or size changes, never every frame.
