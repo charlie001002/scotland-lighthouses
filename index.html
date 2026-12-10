@@ -164,6 +164,8 @@
         font: inherit;
       }
       .x-ui #x-ss-hourly[aria-pressed="true"], .x-ui #x-ss-play.is-on { color: rgba(255, 255, 255, 0.95); }
+      .x-ui #x-sunline[aria-pressed="false"] { color: rgba(255, 255, 255, 0.5); }
+      .x-ui #x-sunline[aria-pressed="true"] { color: #ffc46a; }
       body.x-ss .x-ui { opacity: 0; }
       body.x-ss .x-ui .x-panel { pointer-events: none; }
       .x-card.x-card--wide { width: 500px; display: flex; align-items: flex-start; }
@@ -281,6 +283,7 @@
         <div class="x-row">
           <button type="button" id="x-coast" aria-pressed="true" title="Show or hide the coastline (C)">Coast</button>
           <input class="x-range" type="range" id="x-coast-level" min="0" max="1" step="0.01" value="0.45" aria-label="Coastline brightness" title="Coastline brightness" />
+          <button type="button" id="x-sunline" aria-pressed="false" title="Show the sunrise or sunset line, and where the lights switch on or off">Sun line</button>
           <label class="x-ui__slider"><span>Lights</span><input class="x-range" type="range" id="x-light-level" min="0.4" max="1.6" step="0.01" value="1" aria-label="Light brightness" title="Light brightness" /></label>
         </div>
         <div class="x-row">
@@ -614,10 +617,72 @@
           nightMaskCtx.putImageData(nightMaskData, 0, 0);
           maxDay = hi;
           minDay = lo;
+          computeSunLines(S);
           for (var n2 = 0; n2 < lights.length; n2++) {
             var L2 = lights[n2];
             L2.vis = lightVis(elevation(S, L2.sinLat, L2.cosLat, L2.lon));
           }
+        }
+
+        // ---------- Sun lines: where the sun is at 0° (sunrise/sunset) and -10° (lights on/off) ----------
+        var sunLines = [];
+        function computeSunLines(S) {
+          sunLines = [];
+          var defs = [[-0.83, "rise"], [-10, "lights"]];
+          for (var d = 0; d < defs.length; d++) {
+            var sa = Math.sin(defs[d][0] * RAD);
+            for (var side = -1; side <= 1; side += 2) {
+              var segs = [], cur = [];
+              for (var r = 0; r <= 80; r++) {
+                var lat = SOUTH - 0.5 + (r / 80) * (NORTH - SOUTH + 1);
+                var sl = Math.sin(lat * RAD), cl = Math.cos(lat * RAD);
+                var c = (sa - sl * S.sinDec) / (cl * S.cosDec);
+                var ok = c >= -1 && c <= 1, lon = 0;
+                if (ok) {
+                  lon = side * Math.acos(c) * DEG - S.base;
+                  lon = ((lon % 360) + 540) % 360 - 180;
+                  ok = lon > WEST - 3 && lon < EAST + 3;
+                }
+                if (ok) cur.push([lon, lat]);
+                else if (cur.length) { segs.push(cur); cur = []; }
+              }
+              if (cur.length) segs.push(cur);
+              for (var g = 0; g < segs.length; g++) {
+                if (segs[g].length > 1) sunLines.push({ kind: defs[d][1], morning: side < 0, pts: segs[g] });
+              }
+            }
+          }
+        }
+        var showSunLine = false;
+        try { showSunLine = window.localStorage.getItem("lh-sunline") === "1"; } catch (e0) {}
+        function drawSunLines() {
+          if (!showSunLine || mode !== "real") return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(map.x, map.y, map.w, map.h);
+          ctx.clip();
+          ctx.font = "12px -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif";
+          for (var a = 0; a < sunLines.length; a++) {
+            var Ln = sunLines[a], isRise = Ln.kind === "rise";
+            ctx.beginPath();
+            var lx = 0, ly = -1;
+            for (var b = 0; b < Ln.pts.length; b++) {
+              var P = project(Ln.pts[b][0], Ln.pts[b][1]);
+              if (b === 0) ctx.moveTo(P[0], P[1]); else ctx.lineTo(P[0], P[1]);
+              if (Ln.pts[b][1] >= 55.2 && ly < 0 && P[0] > map.x + 4 && P[0] < map.x + map.w - 90) { lx = P[0]; ly = P[1]; }
+            }
+            ctx.setLineDash(isRise ? [] : [6, 5]);
+            ctx.lineWidth = isRise ? 2 : 1.5;
+            ctx.strokeStyle = isRise ? "rgba(255,190,90,0.9)" : "rgba(150,200,255,0.85)";
+            ctx.stroke();
+            if (ly >= 0) {
+              var txt = isRise ? (Ln.morning ? "Sunrise" : "Sunset") : (Ln.morning ? "Lights off" : "Lights on");
+              ctx.setLineDash([]);
+              ctx.fillStyle = ctx.strokeStyle;
+              ctx.fillText(txt, lx + 6, ly - 6);
+            }
+          }
+          ctx.restore();
         }
 
         // ---------- Images ----------
@@ -867,6 +932,7 @@
           var realMode = mode === "real";
 
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drawSunLines();
           ctx.globalCompositeOperation = "lighter";
           // Brightness: alpha scales with the gain, and above 1 the glow also widens a little.
           var glowScale = lightGain > 1 ? 1 + (lightGain - 1) * 0.4 : 1;
@@ -950,6 +1016,15 @@
           coastBtn.setAttribute("aria-pressed", showCoast ? "true" : "false");
           requestBg(false);
         }
+
+        var sunBtn = document.getElementById("x-sunline");
+        sunBtn.setAttribute("aria-pressed", showSunLine ? "true" : "false");
+        sunBtn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          showSunLine = !showSunLine;
+          sunBtn.setAttribute("aria-pressed", showSunLine ? "true" : "false");
+          try { window.localStorage.setItem("lh-sunline", showSunLine ? "1" : "0"); } catch (e1) {}
+        });
 
         function toggleCoast() {
           setCoastShown(!showCoast);
