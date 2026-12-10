@@ -166,6 +166,22 @@
       .x-ui #x-ss-hourly[aria-pressed="true"], .x-ui #x-ss-play.is-on { color: rgba(255, 255, 255, 0.95); }
       .x-ui #x-sunline[aria-pressed="false"] { color: rgba(255, 255, 255, 0.5); }
       .x-ui #x-sunline[aria-pressed="true"] { color: #ffc46a; }
+      /* Switches and action buttons get a visible pill so they read as buttons, not slider labels. */
+      .x-ui #x-coast, .x-ui #x-sunline, .x-ui #x-ss-hourly, .x-ui #x-ss-play, .x-ui #x-play, .x-ui #x-now, .x-ui #x-full {
+        min-height: 36px;
+        margin: 4px 8px 4px 0;
+        padding: 0 12px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .x-ui #x-coast[aria-pressed="true"], .x-ui #x-ss-hourly[aria-pressed="true"], .x-ui #x-ss-play.is-on {
+        border-color: rgba(255, 255, 255, 0.7);
+        background: rgba(255, 255, 255, 0.16);
+        color: #fff;
+      }
+      .x-ui #x-sunline[aria-pressed="true"] { border-color: #ffc46a; background: rgba(255, 196, 106, 0.16); }
+      .x-ui #x-coast[aria-pressed="false"] { text-decoration: none; }
       body.x-ss .x-ui { opacity: 0; }
       body.x-ss .x-ui .x-panel { pointer-events: none; }
       .x-card.x-card--wide { width: 500px; display: flex; align-items: flex-start; }
