@@ -641,7 +641,7 @@
                 if (ok) {
                   lon = side * Math.acos(c) * DEG - S.base;
                   lon = ((lon % 360) + 540) % 360 - 180;
-                  ok = lon > WEST - 3 && lon < EAST + 3;
+                  ok = lon > WEST - 25 && lon < EAST + 25;
                 }
                 if (ok) cur.push([lon, lat]);
                 else if (cur.length) { segs.push(cur); cur = []; }
@@ -656,12 +656,9 @@
         var showSunLine = false;
         try { showSunLine = window.localStorage.getItem("lh-sunline") === "1"; } catch (e0) {}
         function drawSunLines() {
-          if (!showSunLine || mode !== "real") return;
+          if (!showSunLine) return;
           ctx.save();
-          ctx.beginPath();
-          ctx.rect(map.x, map.y, map.w, map.h);
-          ctx.clip();
-          ctx.font = "12px -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif";
+          ctx.font = "bold 14px -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif";
           for (var a = 0; a < sunLines.length; a++) {
             var Ln = sunLines[a], isRise = Ln.kind === "rise";
             ctx.beginPath();
@@ -669,10 +666,10 @@
             for (var b = 0; b < Ln.pts.length; b++) {
               var P = project(Ln.pts[b][0], Ln.pts[b][1]);
               if (b === 0) ctx.moveTo(P[0], P[1]); else ctx.lineTo(P[0], P[1]);
-              if (Ln.pts[b][1] >= 55.2 && ly < 0 && P[0] > map.x + 4 && P[0] < map.x + map.w - 90) { lx = P[0]; ly = P[1]; }
+              if (Ln.pts[b][1] >= 55.2 && ly < 0 && P[0] > 8 && P[0] < W - 90) { lx = P[0]; ly = P[1]; }
             }
             ctx.setLineDash(isRise ? [] : [6, 5]);
-            ctx.lineWidth = isRise ? 2 : 1.5;
+            ctx.lineWidth = isRise ? 3 : 2;
             ctx.strokeStyle = isRise ? "rgba(255,190,90,0.9)" : "rgba(150,200,255,0.85)";
             ctx.stroke();
             if (ly >= 0) {
